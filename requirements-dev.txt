@@ -1,0 +1,6 @@
+# Verified in the BYTE .venv on Linux with Python 3.12.3
+pytest==9.0.2
+iniconfig==2.3.0
+packaging==26.0
+pluggy==1.6.0
+Pygments==2.20.0
