@@ -123,9 +123,9 @@ Additional infrastructure and technologies will be evaluated as development prog
 2. Ramzy interprets the objective.
 3. The orchestration layer creates an execution plan.
 4. Appropriate agents receive assigned tasks.
-5. Agents execute within their permissions.
-6. Results are reviewed and validated.
-7. Human approval is requested when necessary.
+5. Check permissions and obtain explicit owner approval for each protected request.
+6. Recheck authorization and consume approval before execution.
+7. Review and validate results.
 8. Results are delivered to the owner.
 9. Relevant information is recorded in memory.
 
@@ -178,3 +178,64 @@ BYTE V1 is successful when the owner can submit a task, have it delegated to an 
 Build small. Test continuously. Document decisions. Expand capabilities only when the underlying foundation is reliable.
 
 BYTE is a long-term engineering project, not a temporary automation script.
+
+## 10. BYTE-M002 security and permission foundation
+
+The [technical decisions](technical-decisions.md) and the owner's M002
+clarification govern this simulation. The owner alone decides requests.
+Approval cannot extend the policy. Ramzy has no administrative privileges.
+
+| Simulated identity | Only permitted request |
+| --- | --- |
+| Ramzy | `simulate.coordinate` |
+| Architect | `simulate.design` |
+| Developer | `simulate.implement` |
+| Researcher | `simulate.research` |
+| Reviewer | `simulate.review` |
+
+### Trust and execution flow
+
+1. Trusted setup calls `byte.security.create_session()`. It retains the owner
+   decision function and gives simulated callers only `submit` and `execute`.
+   Trusted setup is responsible for the identity label. Python code in this
+   process is trusted. Labels are case-sensitive and unauthenticated.
+2. Submission checks the closed matrix. Parameters are an ordered tuple of
+   immutable string pairs with unique nonempty keys. Values are inert data.
+   The engine issues a session-local ID and retains the exact immutable request.
+3. The owner reviews the entire request. Only `Decision.APPROVE_ONCE` and
+   `Decision.DENY` transition a pending request. Deny discards it permanently.
+   Invalid decisions grant nothing. Silence leaves the request pending.
+   The first valid decision is final. There is no later revocation or timeout.
+4. Execution requires the original approved object. Copies, changed fields,
+   new submissions and requests from another session cannot inherit approval.
+   Under one lock the engine checks approval, rechecks policy and consumes
+   approval before calling the private simulator. It returns text only.
+   Even after failure, retry requires a new submission and owner decision.
+5. Discarding the session loses all state. IDs can repeat across sessions.
+   Outstanding requests remain in memory until resolved or the session ends.
+
+### Required isolation before any future real execution
+
+M002 provides neither authentication nor OS sandboxing. A caller with arbitrary
+Python access could claim another label, inspect bound methods, modify internals
+or call private code. Never load untrusted code in this process. A future system
+must authenticate principals and owner decisions across an isolated control
+boundary and mediate every operation outside the agent process.
+
+Run any future worker unprivileged in a separate sandbox with explicit resource
+limits, an isolated workspace and default-denied network and host access.
+Exclude OpenClaw, host sockets, home directories, inherited secrets and credential
+files. Keep credentials outside the repository, worker environment, requests,
+memory records and logs. A separately authorized broker would need to mediate
+any narrowly scoped credential use. No such worker or broker exists here.
+
+“Allow for This Task” and narrowly scoped “Always Allow” are future possibilities
+requiring separate design and approval. Global “Allow All” is excluded.
+
+### Acceptance criteria
+
+Run `.venv/bin/python -m pytest -q`. The CLI must retain startup, help and
+argument errors. All 25 matrix combinations must enforce the table. Missing,
+invalid, denied, altered, foreign and replayed requests must yield zero extra
+executor calls. A valid approval must permit exactly one attempt, including
+when the simulator fails or callers compete. See `tests/test_security.py`.

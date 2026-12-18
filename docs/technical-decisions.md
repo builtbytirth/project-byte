@@ -17,3 +17,10 @@ The owner approved TD-001 through TD-013. BYTE-M001 establishes the local Python
 | TD-011 | Require human approval before every protected action. | All milestones |
 | TD-012 | Use deterministic simulated agents. | Future |
 | TD-013 | Keep BYTE completely separate from OpenClaw. | All milestones |
+
+## BYTE-M002 implementation scope
+
+TD-010 and TD-011 apply to every simulated action. TD-012 uses deterministic
+identity labels only. TD-013 remains in force. The owner approved the
+[request-specific policy and matrix](architecture.md#10-byte-m002-security-and-permission-foundation).
+The engine uses process-local state without persistence, external tools or agents.
