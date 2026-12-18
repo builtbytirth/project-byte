@@ -29,3 +29,7 @@ Check the environment and run the test suite offline.
 .venv/bin/python -m pip --disable-pip-version-check check
 .venv/bin/python -m pytest -q
 ```
+
+BYTE-M002 adds an in-memory [permission simulation](docs/architecture.md#10-byte-m002-security-and-permission-foundation)
+with request-specific owner decisions. The CLI remains unchanged. The offline
+pytest command above covers both milestones.
