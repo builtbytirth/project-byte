@@ -196,5 +196,12 @@ def create_runtime(registry: tuple[Agent, ...] = DEFAULT) -> tuple[Runtime, Owne
             if active is None:
                 workflow.pending = None
 
-    return (Runtime(submit_task, guarded(lambda: active[0].snapshot if active else None)),
+    def guard_owned() -> bool:
+        return guard._is_owned()
+
+    get_active_task = guarded(lambda: active[0].snapshot if active else None)
+    # Trusted observers can check this thread's ownership without acquiring
+    # the guard, exposing the lock itself, or changing Runtime's fields.
+    get_active_task._byte_guard_owned = guard_owned
+    return (Runtime(submit_task, get_active_task),
             Owner(guarded(lambda: active[0].pending if active else None), decide))

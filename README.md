@@ -76,3 +76,24 @@ Never assume an interrupted action did not run. A discarded workflow
 requires a new task and fresh approvals.
 See the [M003 lifecycle](docs/architecture.md#11-byte-m003-orchestration)
 for task fields, errors and limitations.
+
+## BYTE-M004 execution logging
+
+Trusted setup can opt in to bounded, in-memory logging for submissions and
+owner decisions. Give readers only the log, and keep the owner interface private.
+
+```python
+from byte.execution_log import ExecutionLog, observe
+from byte.orchestration import create_runtime
+
+log = ExecutionLog(capacity=256)
+runtime, owner = observe(*create_runtime(), log)
+runtime.submit_task(schema_version=1, objective="Simulate review",
+                    required_capabilities=("review",))
+observations = log.read()
+print(observations.events, observations.evicted)
+```
+
+Read the [M004 event schema and limits](docs/architecture.md#12-byte-m004-execution-logging)
+before interpreting events. Operation outcomes can be unknown after an
+interruption. Sequence numbers reflect insertion order.
