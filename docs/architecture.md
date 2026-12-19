@@ -239,3 +239,113 @@ argument errors. All 25 matrix combinations must enforce the table. Missing,
 invalid, denied, altered, foreign and replayed requests must yield zero extra
 executor calls. A valid approval must permit exactly one attempt, including
 when the simulator fails or callers compete. See `tests/test_security.py`.
+
+## 11. BYTE-M003 orchestration
+
+M003 is a **trusted-process simulation**. It provides no production security
+boundary. Section 10's trust assumptions and isolation requirements still
+apply. Trusted setup constructs one runtime for the application and keeps
+the owner interface private. Separate runtimes or processes can run independently.
+Python code with arbitrary process access could inspect closures or bypass
+interfaces. Never load untrusted code or include secrets in tasks.
+
+### Admission and routing
+
+`byte.tasks` accepts keyword fields through `runtime.submit_task`. Supply
+integer schema version 1, a nonblank objective of at most 4,096 characters
+without control, format, surrogate or line/paragraph separator characters,
+and a tuple of one to four distinct specialist capabilities. Unknown fields
+and malformed values return an Error before allocation. Each valid task
+receives a UUID4. The objective is opaque text with no effect on routing.
+
+`byte.registry` validates the fixed five immutable definitions against
+the approved roster. Ramzy alone coordinates. Specialist capabilities
+research, design, implement and review correspond to the four specialist
+actions in section 10. Registry order is irrelevant. `byte.planning`
+checks every requirement before session creation. Unknown, reserved or
+case-mismatched requirements reject the entire task. No partial work occurs.
+After coordination succeeds, the planner constructs a tuple of specialist
+steps numbered from 1 in the requested order. No dependencies are inferred.
+
+### Lifecycle and owner controls
+
+`byte.orchestration.create_runtime()` returns a submitter/observer interface
+and a separate owner interface. The workflow receives only the M002 boundary.
+The trusted controller retains the fresh session's decision function.
+
+- CREATED moves to REJECTED or AWAITING_APPROVAL for Ramzy at step 0.
+- Approval moves through COORDINATING and PLANNING to AWAITING_APPROVAL
+  for the first specialist.
+- Each specialist approval moves through EXECUTING to AWAITING_APPROVAL
+  for the next step or COMPLETED after the last success.
+- Denial while awaiting approval ends in DENIED. Ordinary security, planning
+  or execution failures normally return FAILED. There is no automatic retry or timeout.
+
+The owner reviews the exact pending M002 object, including agent, action,
+schema version, task and step IDs, objective, capability and complete ordered
+requirements encoded as a JSON array string. Only the owner interface can
+forward a valid decision. A numeric ID, matching copy, foreign object or
+stale request cannot advance the task. Invalid decisions return INVALID_DECISION
+without disturbing pending work. Silence holds the active slot until a decision
+or runtime disposal. Approval synchronously attempts only the reviewed action.
+The next request is prepared only after successful output validation.
+
+A nonblocking lock serializes public operations. Concurrent or reentrant
+calls during a transition return TASK_BUSY immediately, including reads.
+While awaiting a decision another submission also returns TASK_BUSY.
+No queue, worker, autonomous loop, external tool or persistence is involved.
+
+### Results and retention
+
+`runtime.get_active_task()` returns an immutable snapshot or None when idle.
+The snapshot contains the versioned task, state history, plan, coordination
+result, ordered specialist results and optional sanitized error. The current
+pending step follows the completed specialist results and is identified in
+the owner request. M002 simulation text must match the expected agent and
+action. Aggregation only collects records. It performs no agent action.
+Unreached planned steps are SKIPPED after denial or failure. Before planning
+there are no specialist results. Runtime snapshots contain tuples and
+immutable primitive fields. History and result statuses are plain strings.
+Internal enums govern transitions.
+
+### Failure and interruption handling
+
+Unexpected admission errors, including UUID allocation failures, return
+ADMISSION_FAILED without opening a security session. Ordinary terminal
+outcomes return snapshots. If a terminal snapshot cannot be constructed,
+the runtime can return a sanitized Error without history or step results.
+Admission retains its error code. A secondary failure while reporting a
+decision outcome returns RESULT_FAILED.
+
+The runtime uses CPython 3.12's RLock ownership check (`_is_owned()`) to
+reject same-thread reentry and identify who must release the lock if
+acquisition is interrupted. Other threads attempt nonblocking acquisition.
+The ownership check is a private implementation detail. Revalidate it
+before changing Python implementations or versions.
+
+The following rules cover one KeyboardInterrupt or SystemExit with normal
+exception unwinding and uninterrupted recovery. The exception propagates.
+
+- Before a call changes the workflow, the existing request stays pending.
+  This includes interrupted acquisition, reads, busy submissions and
+  invalid decisions. A caller that did not acquire the lock cannot release
+  another caller's lock.
+- A valid decision takes responsibility for its workflow by detaching the
+  session before forwarding the decision to M002. Only a fully prepared
+  pending request can publish a new session tuple, including when advancing
+  the same task. While the lock is held this publication is provisional.
+- An interruption during processing, terminal result construction or
+  before release discards the detached or newly published session. The
+  guard releases its lock even if the normal release was interrupted before
+  it ran. The runtime cannot resume discarded work or accept its requests.
+  A protected attempt may already have occurred. There is no automatic retry.
+- Successful lock release commits the operation. Terminal outcomes free
+  the slot. If interruption follows release, another call may already have
+  advanced the runtime. The caller can miss the return value. Inspect the
+  active task and owner request before acting again.
+
+Python cannot guarantee recovery at every asynchronous exception boundary,
+including repeated interruptions during recovery, interpreter failure or
+abrupt process termination. There is no durable recovery record. Caller-held
+snapshots remain in memory while retained. Another attempt after discard
+or termination requires a new task and fresh approvals.

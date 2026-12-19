@@ -24,3 +24,28 @@ TD-010 and TD-011 apply to every simulated action. TD-012 uses deterministic
 identity labels only. TD-013 remains in force. The owner approved the
 [request-specific policy and matrix](architecture.md#10-byte-m002-security-and-permission-foundation).
 The engine uses process-local state without persistence, external tools or agents.
+
+## BYTE-M003 approved decisions
+
+The owner approved TD-014 through TD-030 for the in-memory orchestration
+foundation. TD-006, TD-010 through TD-013 and the existing M002 policy apply.
+
+| ID | Approved decision |
+| --- | --- |
+| TD-014 | Generate UUID4 task identifiers internally. |
+| TD-015 | Accept an inert objective and explicit ordered specialist capabilities. |
+| TD-016 | Use a static immutable Python registry. |
+| TD-017 | Resolve unique capability matches in owner-specified order. |
+| TD-018 | Reject ambiguous registrations. |
+| TD-019 | Reject repeated capabilities within a task. |
+| TD-020 | Require one independently approved Ramzy coordination step per supported task. |
+| TD-021 | Reject unsupported tasks at preflight before coordination. |
+| TD-022 | Create a fresh M002 security session per supported task. |
+| TD-023 | Advance one protected action per explicit owner approval. |
+| TD-024 | Stop on failure or denial. Require a new task for another attempt. |
+| TD-025 | Permit one active task per trusted runtime. |
+| TD-026 | Aggregate existing results mechanically without another simulation. |
+| TD-027 | Limit objectives to 4,096 characters and requirements to four distinct specialists. |
+| TD-028 | Expose a Python interface and retain the existing CLI. |
+| TD-029 | Use strictly validated versioned internal records. Defer TD-007 JSON transport. |
+| TD-030 | Keep only active state in memory and return terminal results to the caller. |
