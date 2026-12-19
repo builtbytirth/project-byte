@@ -349,3 +349,79 @@ including repeated interruptions during recovery, interpreter failure or
 abrupt process termination. There is no durable recovery record. Caller-held
 snapshots remain in memory while retained. Another attempt after discard
 or termination requires a new task and fresh approvals.
+
+## 12. BYTE-M004 execution logging
+
+Trusted setup can wrap an existing matching M003 runtime and owner pair
+with `byte.execution_log.observe(runtime, owner, log)`. The returned pair
+has the same methods, arguments, results and authority as the original.
+The observer calls the underlying operation once and uses its returned
+record. A submission or decision callable that is already observed cannot
+be wrapped again, even if it is paired with an original, unwrapped
+counterpart. Keep owner functions private and give readers only the
+`ExecutionLog` or its snapshots. The log holds no runtime callable,
+request, approval object or session handle. Observations cannot authorize
+an action.
+
+### Event schema v1
+
+Each observed submission or decision can produce one immutable
+`ExecutionEvent`. A read returns an immutable `LogSnapshot`.
+
+| Field | Meaning |
+| --- | --- |
+| `schema_version` | Integer `1`. |
+| `sequence` | One-based insertion order within this buffer. |
+| `operation` | `SUBMIT` or `DECIDE`. |
+| `outcome` | Reported M003 snapshot status (`AWAITING_APPROVAL`, `COMPLETED`, `DENIED`, `FAILED`, `REJECTED`), `ERROR` for an observed standalone error, or `OUTCOME_UNKNOWN` for an interrupted delegated call. |
+| `elapsed_ns` | Nonnegative monotonic time across the observed call, or `None` if timing failed. It excludes event projection and storage and does not measure simulator time separately. |
+| `task_id` | Canonical task UUID4 from an observed snapshot, or `None`. |
+| `step_id`, `agent`, `action`, `step_status` | An observed result for the step addressed by this decision, or `None`. The agent and action pair must be registered. `FAILED` does not establish that the simulator was entered. |
+| `decision` | `APPROVE_ONCE` when the addressed step reported success, `DENY` when a denial is confirmed, or `None` when no such conclusion is supported. |
+| `pending_step_id` | Next pending step from a returned `AWAITING_APPROVAL` snapshot, or `None`. Step 0 is Ramzy. |
+| `error_code` | Allowlisted M003 error code, or `None`. A standalone `RESULT_FAILED` leaves the action outcome unknown. |
+
+The observer uses the count of approval waits in the returned lifecycle
+history to locate a decision's step. It excludes cumulative results for
+earlier steps and skipped results for later steps. If a completed step is
+followed by a failure preparing the next request, the event can report
+step success alongside workflow failure. The error code describes the
+operation or workflow and may refer to a different step.
+
+### Retention, failure and privacy
+
+- An `ExecutionLog` keeps 1–4096 events, with a default of 256. When full,
+  each insert evicts the oldest event. `read()` returns a tuple of the
+  retained events and the exact cumulative eviction count. It does not
+  drain the buffer. Logs can be shared by trusted callers. A caller can
+  keep old snapshots at its own discretion.
+- Only allowlisted primitive fields enter events. Objectives, credentials,
+  request parameters, caller-supplied rejected fields, simulator outputs
+  and exception messages are excluded. Task IDs, labels and operation
+  timing are still workflow metadata. Share them only with intended readers.
+- Read-only runtime and owner methods, calls through the original pair,
+  `TASK_BUSY` returns and same-thread nested calls through the wrapper
+  are omitted. The owner accepted this omission because a busy response
+  does not reveal whether the caller owns the orchestration guard or whether
+  another thread is running. Recording it could block on the log lock while
+  a reentrant caller owns the guard. Projection and insertion follow the
+  delegate's return or unwinding. A separate log lock protects only
+  insertion and reading. Concurrent calls can insert events in a different
+  order from workflow commits.
+- Ordinary projection or insertion failures can drop an event. Timing
+  failure leaves timing absent. The wrapper returns the original result
+  without retrying the operation. The eviction count excludes omitted
+  events. An unexpected exception from execution propagates.
+- A delegated `KeyboardInterrupt` or `SystemExit` propagates and the
+  observer attempts to record `OUTCOME_UNKNOWN` without task, step or
+  decision attribution. The M003 guard may already have committed the
+  operation. Interruption during logging itself can make delivery or
+  recording incomplete. Log lock recovery uses the same CPython ownership
+  check and single-interruption assumptions as M003. A missing event cannot
+  establish that an action never ran.
+
+The buffer is optional and process-local. It provides a diagnostic record
+within the trusted process. Persistent retention, authenticated audit
+records, external sinks and recovery after abrupt termination are outside
+M004. The M002 policy and M003 runtime state model continue to apply.
+See the [M004 acceptance criteria](m004-acceptance.md).

@@ -49,3 +49,16 @@ foundation. TD-006, TD-010 through TD-013 and the existing M002 policy apply.
 | TD-028 | Expose a Python interface and retain the existing CLI. |
 | TD-029 | Use strictly validated versioned internal records. Defer TD-007 JSON transport. |
 | TD-030 | Keep only active state in memory and return terminal results to the caller. |
+
+## BYTE-M004 approved decisions
+
+These decisions record the owner-approved structured execution logging
+scope. SQLite, JSON transport and TOML configuration remain deferred.
+
+| ID | Decision |
+| --- | --- |
+| TD-031 | Observe M003 through opt-in wrappers around its public submission and owner-decision calls. Preserve their existing authority and behavior. |
+| TD-032 | Use immutable, versioned events with an explicit field allowlist and monotonic call timing. Project only the step addressed by the current decision from the observed result. |
+| TD-033 | Keep events in a caller-owned bounded in-memory buffer with a visible eviction count and separate reader access. |
+| TD-034 | Keep log synchronization outside orchestration. Define ordering by buffer insertion. The owner explicitly accepts omission of TASK_BUSY events because reporting them safely cannot be guaranteed when a call is reentrant or the logging lock is contended. |
+| TD-035 | Treat observation as best effort. Ordinary logging failures preserve operation results. An interrupted call propagates with an unknown observed outcome and no replay or retry. |
