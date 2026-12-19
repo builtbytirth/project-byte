@@ -425,3 +425,28 @@ within the trusted process. Persistent retention, authenticated audit
 records, external sinks and recovery after abrupt termination are outside
 M004. The M002 policy and M003 runtime state model continue to apply.
 See the [M004 acceptance criteria](m004-acceptance.md).
+
+## BYTE-M005: Verify one fictional note
+
+M005 is a separate synchronous workflow under trusted setup, not a new M003
+capability or an extension of the public M002 session. It reuses M002's exact
+request, closed policy, default denial, and consume-before-execute state
+transitions. The owner approves Ramzy coordination first, then a single
+`Developer / simulate.create_note` action that binds `sample-note.txt` and the
+exact fictional note text. The specialized session has its own fresh in-memory
+workspace and accepts no injected executor, external destination, or live data.
+
+After the second approval, only the trusted fixture may attempt the write. The
+verifier receives the same approved request and immutable before/after snapshots.
+It confirms that the workspace started empty and ends with exactly the approved
+destination and exact text, including the final newline. Worker messages and
+M004 observations are not evidence of the resulting state.
+
+The only outcome that permits “done” is `VERIFIED`. A confirmed mismatch is
+`FAILED`; either owner denial is `DENIED` without a write. An unavailable verifier
+or interrupted write/check leaves `UNKNOWN`; interrupts propagate and status reads
+never rerun the worker. Another attempt needs a new workflow and new approvals.
+The workspace and outcome are process-local. A retained `NoteOwner` handle
+keeps them in memory after a terminal outcome; neither is persisted. This is a
+trusted-process simulation, not an OS sandbox, desktop capability, or durable
+audit trail. Existing M003 and M004 paths are unchanged.

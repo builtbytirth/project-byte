@@ -62,3 +62,13 @@ scope. SQLite, JSON transport and TOML configuration remain deferred.
 | TD-033 | Keep events in a caller-owned bounded in-memory buffer with a visible eviction count and separate reader access. |
 | TD-034 | Keep log synchronization outside orchestration. Define ordering by buffer insertion. The owner explicitly accepts omission of TASK_BUSY events because reporting them safely cannot be guaranteed when a call is reentrant or the logging lock is contended. |
 | TD-035 | Treat observation as best effort. Ordinary logging failures preserve operation results. An interrupted call propagates with an unknown observed outcome and no replay or retry. |
+
+## BYTE-M005 decisions
+
+- Reuse the M002 approval mechanism with two separate owner decisions: Ramzy
+  coordination, then one fixed fictional in-memory note. The ordinary M002
+  session does not acquire the note action.
+- Keep execution and verification separate. Derive the verifier's expected
+  state from the exact approved request, not a worker status or M004 event.
+- Treat an indeterminate result as unknown. Retain no durable workspace or
+  result and do not retry without a new owner-reviewed attempt.
