@@ -97,3 +97,22 @@ print(observations.events, observations.evicted)
 Read the [M004 event schema and limits](docs/architecture.md#12-byte-m004-execution-logging)
 before interpreting events. Operation outcomes can be unknown after an
 interruption. Sequence numbers reflect insertion order.
+
+## BYTE voice pilot (one fictional note)
+
+This optional pilot presents the M005 simulation on a Windows PC. It uses a
+locally built native helper, not a PowerShell script, and does not need an
+execution-policy change. See [Windows helper build](docs/voice-pilot.md).
+From the Windows-connected Ubuntu/WSL terminal in the repository root:
+
+    BYTE_VOICE_HELPER=/absolute/path/to/ByteLocalVoice.exe PYTHONPATH=src .venv/bin/python -m byte.voice_pilot
+
+Press Enter to listen once, wait for **Listening now**, then say **sample note**.
+A Medium or High exact phrase match can display a proposal, never approve it.
+A Low match or timeout starts no attempt. Read the two on-screen requests and
+type APPROVE separately at each step, or press Enter to deny it. Ramzy speaks the
+independent verifier's outcome, not a worker's status.
+
+For a no-audio preview use PYTHONPATH=src .venv/bin/python -m byte.voice_pilot --text.
+No raw audio is saved by BYTE. No cloud speech, real note files, startup service,
+or changes to approval rules are part of this pilot.
